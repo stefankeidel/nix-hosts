@@ -12,10 +12,8 @@
 
   home = {
     packages = with pkgs; [
-      # Use the stable Python closure so Azure CLI comes from the binary cache.
-      inputs.nix-stable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.azure-cli
+      azure-cli
       azure-storage-azcopy
-      #datadog-pup
       glab
       k9s
       kubectl
