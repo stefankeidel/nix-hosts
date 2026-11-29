@@ -7,7 +7,7 @@ pkgs.buildNpmPackage {
   pname = package.name;
   version = package.version;
   src = inputs.pi-subagents;
-  npmDepsHash = "sha256-Rx+IzIc1+iv5RoUfc23KmF884D7bd+522qr9I28gu6Q=";
+  npmDepsHash = "sha256-iUL7l5zEKAbkDPKf7ZbhWyQd/5xUgqw3+OpkLTMG1Yk=";
 
   dontNpmBuild = true;
   npmInstallFlags = [ "--omit=dev" "--legacy-peer-deps" ];
