@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 let
   stateDir = "/var/lib/litellm";
-  image = "ghcr.io/berriai/litellm:v1.111.0";
+  image = "ghcr.io/berriai/litellm:v1.111.1";
   # Mount only writable provider state; the image ships its UI in stateDir/ui.
   stateVolumes = map (dir: "${stateDir}/${dir}:${stateDir}/${dir}") [
     "chatgpt"
