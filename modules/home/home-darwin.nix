@@ -40,16 +40,14 @@
       (callPackage ../../support/doom-emacs-darwin-gui.nix {
         emacsWithDoom = config.programs.doom-emacs.finalEmacsPackage;
       })
-      #(callPackage ../../packages/garmin-cli.nix { })
       (callPackage ../../packages/gccli.nix { })
-      acli
+      age
       alejandra
       colima
       copilot-language-server
       docker-buildx
       docker-client
       emacs-lsp-booster
-      age
       feishin
       gh
       imagemagick
@@ -65,9 +63,7 @@
       pre-commit
       proton-pass-cli
       pwgen
-      python314
       starship
-      #tidy-viewer
       tree-sitter
       ty
       uv
