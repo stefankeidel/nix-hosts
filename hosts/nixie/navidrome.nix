@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 {
   age.secrets.navidrome-env = {
     file = ../../secrets/navidrome.env.age;
@@ -22,6 +22,9 @@
       Scanner.Schedule = "@every 1h";
     };
   };
+
+  # The storage box owns this directory. Do not create it on the bare mountpoint.
+  systemd.tmpfiles.settings.navidromeDirs."/mnt/sb/music" = lib.mkForce { };
 
   systemd.services.navidrome = {
     # Stop/restart Navidrome together with the rclone mount. The assertion
