@@ -3,20 +3,18 @@
 
   # Add all your dependencies here
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs?ref=nixos-unstable";
-    nix-26-11.url = "github:NixOS/nixpkgs/nixos-26.11";
-
-    # some of my "hosted" systems are on stable :shrug:
-    nix-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs?ref=nixos-unstable";
 
     blueprint.url = "github:numtide/blueprint";
     blueprint.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
-    home-manager.inputs.nixpkgs.follows = "nix-stable";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
-    nix-darwin.inputs.nixpkgs.follows = "nix-stable";
+    # Upstream has not cut a nix-darwin-26.11 branch yet.
+    nix-darwin.url = "github:nix-darwin/nix-darwin";
+    nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
     stefan-website = {
       type = "github";
@@ -32,15 +30,21 @@
 
     comin.url = "github:nlewo/comin";
     comin.inputs.nixpkgs.follows = "nixpkgs";
+    comin.inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
 
     llm-agents.url = "github:numtide/llm-agents.nix";
+    llm-agents.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-doom-emacs-unstraightened.url = "github:marienz/nix-doom-emacs-unstraightened";
-    # Optional, to download less. Neither the module nor the overlay uses this input.
-    nix-doom-emacs-unstraightened.inputs.nixpkgs.follows = "";
+    nix-doom-emacs-unstraightened.inputs.nixpkgs.follows = "nixpkgs";
+    nix-doom-emacs-unstraightened.inputs.emacs-overlay.inputs.nixpkgs.follows = "nixpkgs";
+    nix-doom-emacs-unstraightened.inputs.emacs-overlay.inputs.nixpkgs-stable.follows = "nixpkgs";
 
     # pi coding agent
     pi.url = "github:lukasl-dev/pi.nix";
+    pi.inputs.nixpkgs.follows = "nixpkgs";
+    pi.inputs.nixpkgs-x86_64-darwin.follows = "nixpkgs";
+    pi.inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
     pi-memory = {
       url = "github:jayzeng/pi-memory";
