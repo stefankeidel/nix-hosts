@@ -92,7 +92,7 @@ another frame. When COMMAND is given, send it to a new buffer."
         (unless (file-directory-p default-directory)
           (user-error "Org directory does not exist: %s" default-directory))
         (with-current-buffer (ghostel)
-          (ghostel-send-string "pi --model chatgpt/gpt-6.1-sol --name 'personal assistant'")
+          (ghostel-send-string "pi --model chatgpt/gpt-6.2-sol --name 'personal assistant'")
           (ghostel-send-string "\r"))))))
 
 (defun stefan/open-current-gitlab-project ()
