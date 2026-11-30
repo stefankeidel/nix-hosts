@@ -6,7 +6,7 @@
   services.nextcloud = {
     enable = true;
 
-    package = pkgs.nextcloud34;
+    package = pkgs.nextcloud35;
     phpPackage = pkgs.php84;
     hostName = "cloud.keidel.me";
     https = true;
