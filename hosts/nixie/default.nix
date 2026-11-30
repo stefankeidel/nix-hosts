@@ -1,11 +1,10 @@
 {
-  flake,
   inputs,
   ...
 }: {
   class = "nixos";
 
-  value = inputs.nix-stable.lib.nixosSystem {
+  value = inputs.nixpkgs.lib.nixosSystem {
     system = "x86_64-linux";
     specialArgs = {
       inherit inputs;

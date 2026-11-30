@@ -4,7 +4,6 @@
   inputs,
   lib,
   pkgs,
-  pkgsUnstable,
   ...
 }:
 {
@@ -16,16 +15,10 @@
     inputs.nix-doom-emacs-unstraightened.homeModule
   ];
 
-  # The 26.05 option docs cannot evaluate the 26.11 service module types.
-  manual.manpages.enable = false;
-
   # Replace only the GUI launcher; retain the upstream Doom CLI package.
   programs.doom-emacs.provideEmacs = false;
 
   home = {
-    # Home Manager intentionally trails the hosts' package set.
-    enableNixpkgsReleaseCheck = false;
-
     # common darwin pkgs
     # they're all somewhat dev machines, right!?
     # install the heavier stuff we may not need
