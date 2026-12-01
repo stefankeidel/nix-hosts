@@ -45,6 +45,9 @@
         org-agenda-skip-scheduled-if-deadline-is-shown t
         org-agenda-include-diary nil)
 
+  ;; Vulpea indexes inherited tags; only explicit :project: headings are projects.
+  (add-to-list 'org-tags-exclude-from-inheritance "project")
+
   (use-package! vulpea
     :demand t
     :init
