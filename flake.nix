@@ -61,13 +61,13 @@
       flake = false;
     };
 
-    pi-provider-litellm = {
-      url = "github:balcsida/pi-provider-litellm";
+    pi-schedule-prompt = {
+      url = "github:tintinweb/pi-schedule-prompt";
       flake = false;
     };
 
-    pi-subagents = {
-      url = "github:nicobailon/pi-subagents";
+    pi-provider-litellm = {
+      url = "github:balcsida/pi-provider-litellm";
       flake = false;
     };
 

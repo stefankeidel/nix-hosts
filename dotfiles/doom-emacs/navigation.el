@@ -133,6 +133,8 @@ another frame. When COMMAND is given, send it to a new buffer."
             (ghostel-send-string (concat "hc attach " (shell-quote-argument address)))
             (ghostel-send-string "\r")))))))
 
+(define-error 'stefan-herdr-no-window "No Herdr window is running")
+
 (defun stefan--herdr-app-json (&rest args)
   "Run herdr-app with ARGS and parse its JSON output."
   (require 'json)
@@ -140,6 +142,9 @@ another frame. When COMMAND is given, send it to a new buffer."
     (with-temp-buffer
       (let ((exit-code (apply #'call-process "herdr-app" nil t nil args)))
         (unless (equal exit-code 0)
+          (when (and (equal exit-code 2)
+                     (string-prefix-p "herdr-app: no Herdr window at " (buffer-string)))
+            (signal 'stefan-herdr-no-window nil))
           (error "herdr-app %s failed: %s" (car args) (string-trim (buffer-string)))))
       (goto-char (point-min))
       (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil))))
@@ -191,6 +196,7 @@ another frame. When COMMAND is given, send it to a new buffer."
       (user-error "Herdr Core did not return a terminal address"))
     (condition-case err
         (stefan--herdr-show-terminal address directory space-name)
+      (stefan-herdr-no-window nil)
       (error (display-warning 'herdr (format "Could not show terminal in Herdr: %s"
                                              (error-message-string err)))))
     (stefan--hc-attach address where)))
@@ -222,12 +228,12 @@ another frame. When COMMAND is given, send it to a new buffer."
   (interactive)
   (stefan--projectile-run-pi 'frame))
 
-(defun stefan-personal-assistant ()
-  "Open or reuse the personal assistant Pi session in the Org directory."
+(defun stefan-orchestrator ()
+  "Open or reuse the orchestrator Pi session in the Org directory."
   (interactive)
-  (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "personal-assistant"
-                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "personal assistant")
-                      "assistant"))
+  (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "orchestrator"
+                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "orchestrator")
+                      "orchestrator"))
 
 (defun stefan-hc-switch-terminal ()
   "Select a live Herdr Core terminal and attach to it in Ghostel."
@@ -308,7 +314,7 @@ another frame. When COMMAND is given, send it to a new buffer."
       "s-w"   #'next-multiframe-window
       "s-r"   #'stefan-hc-switch-terminal
       "s-e"   #'consult-buffer
-      "s-x"   #'stefan-personal-assistant
+      "s-x"   #'stefan-orchestrator
       "s-i e" #'+workspace/switch-to
       "C-c r" #'consult-ripgrep
       "C-s"   #'consult-line

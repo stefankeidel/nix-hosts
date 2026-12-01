@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const issueKeyPattern = /^[A-Z][A-Z0-9_]*-\d+$/;
@@ -208,14 +208,6 @@ function toolError(prefix: string, error: unknown) {
 }
 
 /** Require an interactive user decision before every Jira mutation. */
-async function confirmJiraWrite(ctx: ExtensionContext, action: string): Promise<void> {
-  if (!ctx.hasUI) {
-    throw new Error(`Cannot ${action}: Jira writes require an interactive user confirmation.`);
-  }
-  const confirmed = await ctx.ui.confirm("Confirm Jira write", action);
-  if (!confirmed) throw new Error("Jira write cancelled by the user.");
-}
-
 const issueKeyParameters = Type.Object({
   issueKey: Type.String({
     description: "Jira issue key, for example REQUIRE-124",
@@ -469,10 +461,9 @@ export default function jiraRead(pi: ExtensionAPI) {
     label: "Add Jira comment",
     description: "Post a plain-text comment to an existing Jira issue.",
     parameters: Type.Intersect([issueKeyParameters, Type.Object({ body: Type.String({ minLength: 1, description: "Comment text" }) })]),
-    async execute(_toolCallId, { issueKey, body }: { issueKey: string; body: string }, signal, _onUpdate, ctx) {
+    async execute(_toolCallId, { issueKey, body }: { issueKey: string; body: string }, signal) {
       try {
         const key = normalizedIssueKey(issueKey);
-        await confirmJiraWrite(ctx, `Post a comment to ${key}?`);
         const comment = await jiraRequest(`/rest/api/3/issue/${encodeURIComponent(key)}/comment`, "POST", { body: textToAdf(body) }, signal);
         return { content: [{ type: "text", text: `Comment added to ${key}.` }], details: { issueKey: key, commentId: comment.id } };
       } catch (error) {
@@ -514,12 +505,12 @@ export default function jiraRead(pi: ExtensionAPI) {
   pi.registerTool({
     name: "transition_issue",
     label: "Transition Jira issue",
-    description: "Change a Jira issue's status using a currently available transition ID from list_issue_transitions. Requires interactive confirmation. Transitions requiring additional fields may fail; arbitrary field updates are not supported.",
+    description: "Change a Jira issue's status using a currently available transition ID from list_issue_transitions. Transitions requiring additional fields may fail; arbitrary field updates are not supported.",
     parameters: Type.Intersect([
       issueKeyParameters,
       Type.Object({ transitionId: Type.String({ minLength: 1, pattern: "^[0-9]+$", description: "Workflow transition ID from list_issue_transitions, not the destination status ID" }) }),
     ]),
-    async execute(_toolCallId, { issueKey, transitionId }: JiraReadInput & { transitionId: string }, signal, _onUpdate, ctx) {
+    async execute(_toolCallId, { issueKey, transitionId }: JiraReadInput & { transitionId: string }, signal) {
       try {
         const key = normalizedIssueKey(issueKey);
         if (!/^[0-9]+$/.test(transitionId)) throw new Error("Transition ID must contain only digits.");
@@ -527,7 +518,6 @@ export default function jiraRead(pi: ExtensionAPI) {
         const page = await jiraGet(path, signal);
         const transition = (page.transitions ?? []).find((candidate: { id: string }) => candidate.id === transitionId);
         if (!transition) throw new Error("Transition is not currently available. List the issue's transitions again.");
-        await confirmJiraWrite(ctx, `Transition ${key} via "${transition.name}" to "${transition.to?.name ?? "unknown status"}" (transition ${transitionId})?`);
         await jiraRequest(path, "POST", { transition: { id: transitionId } }, signal);
         return {
           content: [{ type: "text", text: `Applied transition "${transition.name}" to ${key}.` }],
@@ -542,9 +532,9 @@ export default function jiraRead(pi: ExtensionAPI) {
   pi.registerTool({
     name: "assign_issue_to_me",
     label: "Assign Jira issue to me",
-    description: "Assign a Jira issue only to the authenticated Jira user. No other assignee or unassignment is supported. Requires interactive confirmation.",
+    description: "Assign a Jira issue only to the authenticated Jira user. No other assignee or unassignment is supported.",
     parameters: issueKeyParameters,
-    async execute(_toolCallId, { issueKey }: JiraReadInput, signal, _onUpdate, ctx) {
+    async execute(_toolCallId, { issueKey }: JiraReadInput, signal) {
       try {
         const key = normalizedIssueKey(issueKey);
         // Resolve identity from Jira, never from a caller-supplied account ID.
@@ -552,7 +542,6 @@ export default function jiraRead(pi: ExtensionAPI) {
         if (typeof user.accountId !== "string" || !user.accountId.trim()) {
           throw new Error("Jira did not return an account ID for the authenticated user.");
         }
-        await confirmJiraWrite(ctx, `Assign ${key} to yourself (${user.displayName ?? user.accountId})?`);
         await jiraRequest(
           `/rest/api/3/issue/${encodeURIComponent(key)}/assignee`,
           "PUT",
@@ -582,7 +571,7 @@ export default function jiraRead(pi: ExtensionAPI) {
       epicKey: Type.Optional(Type.String({ description: "Optional epic key to link the issue to" })),
       parentKey: Type.Optional(Type.String({ description: "Optional parent key; required for sub-tasks" })),
     }),
-    async execute(_toolCallId, input: { projectKey: string; summary: string; issueType: string; description?: string; labels?: string[]; epicKey?: string; parentKey?: string }, signal, _onUpdate, ctx) {
+    async execute(_toolCallId, input: { projectKey: string; summary: string; issueType: string; description?: string; labels?: string[]; epicKey?: string; parentKey?: string }, signal) {
       try {
         const projectKey = normalizedProjectKey(input.projectKey);
         requireCentralDataProject(projectKey);
@@ -596,7 +585,6 @@ export default function jiraRead(pi: ExtensionAPI) {
         if (input.labels?.length) fields.labels = input.labels;
         if (input.epicKey) fields.customfield_10014 = normalizedIssueKey(input.epicKey, "epic key");
         if (input.parentKey) fields.parent = { key: normalizedIssueKey(input.parentKey, "parent key") };
-        await confirmJiraWrite(ctx, `Create ${input.issueType.trim()} "${input.summary.trim()}" in ${projectKey}?`);
         const issue = await jiraRequest("/rest/api/3/issue", "POST", { fields }, signal);
         return {
           content: [{ type: "text", text: JSON.stringify({ key: issue.key, url: `${config().baseUrl}/browse/${issue.key}` }, null, 2) }],
@@ -613,7 +601,7 @@ export default function jiraRead(pi: ExtensionAPI) {
     label: "Update Jira issue description",
     description: "Replace an issue's entire description in the CD (Central Data) project only. Read the issue first if existing content must be preserved.",
     parameters: Type.Intersect([issueKeyParameters, Type.Object({ description: Type.String({ description: "Full replacement description in plain text" }) })]),
-    async execute(_toolCallId, { issueKey, description }: { issueKey: string; description: string }, signal, _onUpdate, ctx) {
+    async execute(_toolCallId, { issueKey, description }: { issueKey: string; description: string }, signal) {
       try {
         const key = normalizedIssueKey(issueKey);
         // Do not infer ownership from the issue-key prefix; Jira's project field is authoritative.
@@ -622,7 +610,6 @@ export default function jiraRead(pi: ExtensionAPI) {
           signal,
         );
         requireCentralDataProject(issue.fields?.project?.key);
-        await confirmJiraWrite(ctx, `Replace the entire description of ${key}?`);
         await jiraRequest(
           `/rest/api/3/issue/${encodeURIComponent(key)}`,
           "PUT",

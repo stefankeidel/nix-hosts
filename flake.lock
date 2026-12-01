@@ -541,19 +541,19 @@
         "type": "github"
       }
     },
-    "pi-subagents": {
+    "pi-schedule-prompt": {
       "flake": false,
       "locked": {
-        "lastModified": 1795894497,
-        "narHash": "sha256-lnp40Egr2h2n9sL/as+QFcAz5Ss8TyKPNxhW4M86E9Y=",
-        "owner": "nicobailon",
-        "repo": "pi-subagents",
-        "rev": "bee7e4b9e30f787282a0a95d39ea52ba4464bc4c",
+        "lastModified": 1794824764,
+        "narHash": "sha256-U6F4xDkMtN66c3qA94FtIVruENA7HEeirITtyKwZM3o=",
+        "owner": "tintinweb",
+        "repo": "pi-schedule-prompt",
+        "rev": "27524c6852a1a7e0dc29a985f055becb6ce18509",
         "type": "github"
       },
       "original": {
-        "owner": "nicobailon",
-        "repo": "pi-subagents",
+        "owner": "tintinweb",
+        "repo": "pi-schedule-prompt",
         "type": "github"
       }
     },
@@ -590,7 +590,7 @@
         "pi-memory": "pi-memory",
         "pi-observational-memory": "pi-observational-memory",
         "pi-provider-litellm": "pi-provider-litellm",
-        "pi-subagents": "pi-subagents",
+        "pi-schedule-prompt": "pi-schedule-prompt",
         "pi-web-access": "pi-web-access",
         "stefan-website": "stefan-website"
       }

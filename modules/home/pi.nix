@@ -68,10 +68,10 @@ in
       ./pi-extensions/permission-gate.ts
       "${xlsxExtension}/index.ts"
       "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-web-access}/index.ts"
+      "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-schedule-prompt}/src/index.ts"
       "${inputs.pi-memory}/index.ts"
       "${inputs.pi-observational-memory}/src/index.ts"
       "${inputs.pi-provider-litellm}/src/index.ts"
-      "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-subagents}/index.ts"
     ]
     ++ lib.optionals (host == "lichtblick") [
       "${inputs.pi-gitlab}/src/index.ts"
@@ -81,7 +81,7 @@ in
     ]
     ++ [
       # Keep the boundary last so it checks commands after RTK rewrites them.
-      # ./pi-extensions/stefan-path-protection.ts
+      #./pi-extensions/stefan-path-protection.ts
     ];
   };
 
