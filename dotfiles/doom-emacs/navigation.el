@@ -232,7 +232,7 @@ another frame. When COMMAND is given, send it to a new buffer."
   "Open or reuse the orchestrator Pi session in the Org directory."
   (interactive)
   (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "orchestrator"
-                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "orchestrator")
+                      '("--model" "litellm/github_copilot/gpt-6-luna" "--name" "orchestrator")
                       "orchestrator"))
 
 (defun stefan-hc-switch-terminal ()
