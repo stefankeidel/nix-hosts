@@ -77,23 +77,135 @@ another frame. When COMMAND is given, send it to a new buffer."
 
 (stefan--def-projectile-ghostel-commands "ghostel" "term")
 (stefan--def-projectile-ghostel-commands "copilot" "copilot" "copilot")
-(stefan--def-projectile-ghostel-commands "pi" "pi" "pi")
+(require 'seq)
+
+(defvar-local stefan--hc-address nil
+  "Herdr Core terminal address attached to this buffer.")
+
+(defun stefan--hc-json (&rest args)
+  "Run hc with ARGS and parse its JSON output."
+  (require 'json)
+  (let ((default-directory (expand-file-name "~/")))
+    (with-temp-buffer
+      (let ((exit-code (apply #'call-process "hc" nil t nil args)))
+        (unless (equal exit-code 0)
+          (user-error "hc %s failed: %s" (car args) (string-trim (buffer-string)))))
+      (goto-char (point-min))
+      (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil))))
+
+(defun stefan--hc-terminals ()
+  "Return the live terminals reported by Herdr Core."
+  (alist-get 'terminals (stefan--hc-json "ls" "--json")))
+
+(defun stefan--hc-attach (address &optional where)
+  "Attach to ADDRESS, reusing its buffer and displaying it at WHERE."
+  (require 'ghostel)
+  (when (string-match-p "/" address)
+    (user-error "Remote Herdr terminals do not have a local project directory: %s" address))
+  (let* ((terminal (stefan--hc-json "get" "--json" address))
+         (cwd (or (alist-get 'cwd (alist-get 'foreground terminal))
+                  (alist-get 'cwd terminal)))
+         (name (or (alist-get 'name terminal) (alist-get 'agent terminal) "terminal"))
+         (existing (seq-find (lambda (buffer)
+                               (equal (buffer-local-value 'stefan--hc-address buffer)
+                                      address))
+                             (buffer-list))))
+    (unless (and cwd (file-directory-p cwd))
+      (user-error "Herdr terminal %s has no accessible local directory: %s" address cwd))
+    (let ((default-directory (file-name-as-directory cwd)))
+      (if existing
+          (progn
+            (with-current-buffer existing
+              (setq-local default-directory (file-name-as-directory cwd)))
+            (pcase where
+              ('window (switch-to-buffer-other-window existing))
+              ('frame (switch-to-buffer-other-frame existing))
+              (_ (switch-to-buffer existing))))
+        (let* ((ghostel-buffer-name (format "**hc %s [%s]**" name address))
+               (display-buffer-overriding-action
+                (pcase where
+                  ('window '(display-buffer-pop-up-window))
+                  ('frame '(display-buffer-pop-up-frame))
+                  (_ display-buffer-overriding-action))))
+          (with-current-buffer (ghostel)
+            (setq-local stefan--hc-address address
+                        default-directory (file-name-as-directory cwd))
+            (ghostel-send-string (concat "hc attach " (shell-quote-argument address)))
+            (ghostel-send-string "\r")))))))
+
+(defun stefan--hc-open-pi (directory name args &optional where)
+  "Open or reuse the named Pi terminal in DIRECTORY, passing ARGS."
+  (unless (file-directory-p directory)
+    (user-error "Directory does not exist: %s" directory))
+  (let* ((shell-file (expand-file-name "~/.config/herdr-pi-shell"))
+         (terminal (seq-find (lambda (item) (equal (alist-get 'name item) name))
+                             (stefan--hc-terminals)))
+         (address (alist-get 'address terminal)))
+    (unless address
+      (unless (file-readable-p shell-file)
+        (user-error "Missing %s; activate the Home Manager configuration" shell-file))
+      (let ((shell (string-trim (with-temp-buffer
+                                  (insert-file-contents shell-file)
+                                  (buffer-string)))))
+        (unless (file-executable-p shell)
+          (user-error "Herdr Pi shell is not executable: %s" shell))
+        (setq address
+              (alist-get 'address
+                         (apply #'stefan--hc-json "run" "--json" "--bg" "--no-parent"
+                                "--name" name "--cwd" directory "--"
+                                shell "-lic" "exec \"$@\"" "herdr-pi" "pi" args)))))
+    (unless address
+      (user-error "Herdr Core did not return a terminal address"))
+    (stefan--hc-attach address where)))
+
+(defun stefan--projectile-run-pi (&optional where)
+  "Open or reuse the current project's Herdr Pi terminal at WHERE."
+  (let* ((root (file-name-as-directory (file-truename (projectile-project-root))))
+         (project (downcase (file-name-nondirectory (directory-file-name root))))
+         (slug (replace-regexp-in-string "[^a-z0-9_-]" "-" project))
+         (name (format "pi-%s-%s" (substring slug 0 (min 16 (length slug)))
+                       (substring (secure-hash 'sha256 root) 0 8))))
+    (stefan--hc-open-pi root name nil where)))
+
+(defun stefan-projectile-run-pi ()
+  "Open or reuse the current project's Herdr Pi terminal."
+  (interactive)
+  (stefan--projectile-run-pi))
+
+(defun stefan-projectile-run-pi-other-window ()
+  "Open the current project's Herdr Pi terminal in another window."
+  (interactive)
+  (stefan--projectile-run-pi 'window))
+
+(defun stefan-projectile-run-pi-other-frame ()
+  "Open the current project's Herdr Pi terminal in another frame."
+  (interactive)
+  (stefan--projectile-run-pi 'frame))
 
 (defun stefan-personal-assistant ()
-  "Open or return to the personal assistant Pi session in the Org directory."
+  "Open or reuse the personal assistant Pi session in the Org directory."
   (interactive)
-  (require 'ghostel)
-  (let* ((buffer-name "**personal assistant**")
-         (existing (get-buffer buffer-name)))
-    (if existing
-        (switch-to-buffer existing)
-      (let ((default-directory (expand-file-name "~/Proton/orgmode/"))
-            (ghostel-buffer-name buffer-name))
-        (unless (file-directory-p default-directory)
-          (user-error "Org directory does not exist: %s" default-directory))
-        (with-current-buffer (ghostel)
-          (ghostel-send-string "pi --model chatgpt/gpt-6.2-sol --name 'personal assistant'")
-          (ghostel-send-string "\r"))))))
+  (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "personal-assistant"
+                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "personal assistant")))
+
+(defun stefan-hc-switch-terminal ()
+  "Select a live Herdr Core terminal and attach to it in Ghostel."
+  (interactive)
+  (let ((candidates
+         (mapcar (lambda (terminal)
+                   (cons (format "%s  %s  [%s]  %s  %s"
+                                 (alist-get 'address terminal)
+                                 (or (alist-get 'name terminal) "-")
+                                 (or (alist-get 'status terminal)
+                                     (alist-get 'state terminal) "unknown")
+                                 (or (alist-get 'agent terminal) "-")
+                                 (or (alist-get 'cwd terminal) "-"))
+                         (alist-get 'address terminal)))
+                 (stefan--hc-terminals))))
+    (unless candidates
+      (user-error "No live Herdr Core terminals"))
+    (stefan--hc-attach
+     (cdr (assoc (completing-read "Herdr terminal: " candidates nil t) candidates)))))
 
 (defun stefan/open-current-gitlab-project ()
   "Open the current Projectile project in the GitLab browser."
@@ -153,7 +265,7 @@ another frame. When COMMAND is given, send it to a new buffer."
       "s-m l" #'magit-log-buffer-file
       "s-m b" #'magit-blame
       "s-w"   #'next-multiframe-window
-      "s-r"   #'+vertico/switch-workspace-buffer
+      "s-r"   #'stefan-hc-switch-terminal
       "s-e"   #'consult-buffer
       "s-x"   #'stefan-personal-assistant
       "s-i e" #'+workspace/switch-to
