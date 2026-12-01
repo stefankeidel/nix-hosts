@@ -40,10 +40,11 @@ Reference notes can live independently and be linked from wherever useful.
   heading or a project. Remove the =REFILE= tag after filing it.
 - For a project, use =s-i c p=, choose its area, and describe a finish line.
   Add ordinary TODO subtasks underneath it.
-- Keep states simple: =TODO=, =DONE=, =CANCELLED=. The stock agenda uses
-  tags: =FOCUS= for actions to foreground, =WAITING= for blocked work,
-  =HOLD= for paused work, and =REFILE= for unsorted captures. Set tags
-  with =C-c C-q=; no separate next-action state or review ritual required.
+- Keep states simple: =TODO= for open work, =PROGRESS= for work underway,
+  and =DONE= or =CANCELLED= for finished work. The stock agenda uses tags:
+  =FOCUS= for actions to foreground, =WAITING= for blocked work, =HOLD= for
+  paused work, and =REFILE= for unsorted captures. Set tags with =C-c C-q=;
+  no separate next-action state or review ritual required.
 - Save after editing: the =agenda= file tag and database update automatically.
 - Mark a project and its remaining tasks done/cancelled before archiving it.
   History remains in its area's Archive subtree, outside active views.

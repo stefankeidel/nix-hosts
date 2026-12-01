@@ -33,9 +33,16 @@
   (use-package! german-holidays)
   (use-package! ob-http)
 
-  ;; The stock agenda uses FOCUS / WAITING / HOLD tags, not extra TODO states.
-  (setq org-todo-keywords '((sequence "TODO(t)" "|" "DONE(d!)" "CANCELLED(c@/!)"))
+  ;; PROGRESS is a shared in-progress state; tags still handle focus and waiting.
+  (setq org-todo-keywords '((sequence "TODO(t)" "PROGRESS(p!)" "|"
+                                "DONE(d!)" "CANCELLED(c@/!)"))
+        org-todo-keyword-faces '(("PROGRESS" :foreground "sky blue" :weight bold))
         org-tag-alist '(("FOCUS" . ?f) ("WAITING" . ?w) ("HOLD" . ?h) ("REFILE" . ?r))
+        org-agenda-custom-commands
+        '(("a" "Agenda and tasks"
+           ((agenda "" ((org-agenda-span 'week)
+                         (org-deadline-warning-days 4)))
+            (alltodo "" ((org-agenda-overriding-header "Tasks"))))))
         org-agenda-files nil
         org-agenda-start-day "0d"
         org-default-notes-file (expand-file-name "inbox.org" org-directory)
