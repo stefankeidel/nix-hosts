@@ -64,6 +64,7 @@ in
 
     extensions = [
       ./pi-extensions/commands.ts
+      ./pi-extensions/hc-subagent.ts
       ./pi-extensions/extensions.ts
       ./pi-extensions/permission-gate.ts
       "${xlsxExtension}/index.ts"
