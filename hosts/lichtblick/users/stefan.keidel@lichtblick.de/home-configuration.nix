@@ -11,6 +11,7 @@
 
   home = {
     packages = with pkgs; [
+      appcleaner
       azure-cli
       azure-storage-azcopy
       glab
@@ -19,9 +20,9 @@
       kubectx
       kubelogin
       kubernetes-helm
-      appcleaner
-      typst
+      lima
       pandoc
+      typst
       (writeShellScriptBin "do_bak" ''
         #!/usr/bin/env zsh
         set -e
