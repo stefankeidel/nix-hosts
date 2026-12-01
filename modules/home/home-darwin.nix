@@ -25,7 +25,7 @@
     # on minimal boxes here
     packages = (with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
       copilot-cli
-      herdr
+      herdr-core
       herdr-app
       codex
       rtk
