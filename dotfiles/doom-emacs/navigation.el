@@ -133,8 +133,41 @@ another frame. When COMMAND is given, send it to a new buffer."
             (ghostel-send-string (concat "hc attach " (shell-quote-argument address)))
             (ghostel-send-string "\r")))))))
 
-(defun stefan--hc-open-pi (directory name args &optional where)
-  "Open or reuse the named Pi terminal in DIRECTORY, passing ARGS."
+(defun stefan--herdr-app-json (&rest args)
+  "Run herdr-app with ARGS and parse its JSON output."
+  (require 'json)
+  (let ((default-directory (expand-file-name "~/")))
+    (with-temp-buffer
+      (let ((exit-code (apply #'call-process "herdr-app" nil t nil args)))
+        (unless (equal exit-code 0)
+          (error "herdr-app %s failed: %s" (car args) (string-trim (buffer-string)))))
+      (goto-char (point-min))
+      (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil))))
+
+(defun stefan--herdr-show-terminal (address directory space-name)
+  "Place ADDRESS in the Herdr space SPACE-NAME for DIRECTORY."
+  (let* ((spaces (alist-get 'spaces (stefan--herdr-app-json "ls")))
+         (space (seq-find
+                 (lambda (item)
+                   (let ((folder (alist-get 'folder item)))
+                     (and (equal (alist-get 'name item) space-name)
+                          (null (alist-get 'machine item))
+                          folder
+                          (equal (file-name-as-directory (expand-file-name folder))
+                                 (file-name-as-directory (expand-file-name directory))))))
+                 spaces))
+         (space-id (or (alist-get 'id space)
+                       (alist-get 'space
+                                  (stefan--herdr-app-json "do" "space.new"
+                                                          "--name" space-name
+                                                          "--folder" directory
+                                                          "--focus" "false")))))
+    (unless space-id
+      (error "Herdr did not return a space ID"))
+    (stefan--hc-json "label" address (concat "herdr.space=" space-id))))
+
+(defun stefan--hc-open-pi (directory name args space-name &optional where)
+  "Open or reuse the named Pi terminal in DIRECTORY and show it in SPACE-NAME."
   (unless (file-directory-p directory)
     (user-error "Directory does not exist: %s" directory))
   (let* ((shell-file (expand-file-name "~/.config/herdr-pi-shell"))
@@ -156,16 +189,23 @@ another frame. When COMMAND is given, send it to a new buffer."
                                 shell "-lic" "exec \"$@\"" "herdr-pi" "pi" args)))))
     (unless address
       (user-error "Herdr Core did not return a terminal address"))
+    (condition-case err
+        (stefan--herdr-show-terminal address directory space-name)
+      (error (display-warning 'herdr (format "Could not show terminal in Herdr: %s"
+                                             (error-message-string err)))))
     (stefan--hc-attach address where)))
 
 (defun stefan--projectile-run-pi (&optional where)
   "Open or reuse the current project's Herdr Pi terminal at WHERE."
   (let* ((root (file-name-as-directory (file-truename (projectile-project-root))))
-         (project (downcase (file-name-nondirectory (directory-file-name root))))
+         (project-name (file-name-nondirectory (directory-file-name root)))
+         (parent (file-name-nondirectory
+                  (directory-file-name (file-name-directory (directory-file-name root)))))
+         (project (downcase project-name))
          (slug (replace-regexp-in-string "[^a-z0-9_-]" "-" project))
          (name (format "pi-%s-%s" (substring slug 0 (min 16 (length slug)))
                        (substring (secure-hash 'sha256 root) 0 8))))
-    (stefan--hc-open-pi root name nil where)))
+    (stefan--hc-open-pi root name nil (format "%s/%s" parent project-name) where)))
 
 (defun stefan-projectile-run-pi ()
   "Open or reuse the current project's Herdr Pi terminal."
@@ -186,7 +226,8 @@ another frame. When COMMAND is given, send it to a new buffer."
   "Open or reuse the personal assistant Pi session in the Org directory."
   (interactive)
   (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "personal-assistant"
-                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "personal assistant")))
+                      '("--model" "chatgpt/gpt-6.2-sol" "--name" "personal assistant")
+                      "assistant"))
 
 (defun stefan-hc-switch-terminal ()
   "Select a live Herdr Core terminal and attach to it in Ghostel."
