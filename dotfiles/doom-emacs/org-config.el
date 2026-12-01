@@ -2,6 +2,34 @@
 ;;; Fresh PARA notes using Vulpea's stock workflow.
 ;; `org-directory' is set in config.el; old notes outside it stay untouched.
 
+(defun stefan/org-configure-para-agenda-commands ()
+  "Customize the Vulpea PARA main agenda while retaining the `a' view.
+Call after `vulpea-para-setup-defaults', which replaces all custom commands."
+  (let ((main (assoc " " org-agenda-custom-commands)))
+    (when main
+      (let ((blocks (nth 2 main)))
+        (setf (nth 2 main)
+              (append
+               (list (car blocks)
+                     '(agenda ""
+                       ((org-agenda-span 'week)
+                        (org-agenda-skip-deadline-prewarning-if-scheduled t)
+                        (org-agenda-sorting-strategy
+                         '(habit-down time-up category-keep
+                           todo-state-down priority-down))))
+                     '(todo "TODO"
+                       ((org-agenda-overriding-header "TODO")))
+                     '(todo "PROGRESS"
+                       ((org-agenda-overriding-header "PROGRESS"))))
+               (cddr blocks))))))
+  (setq org-agenda-custom-commands
+        (append
+         (assoc-delete-all "a" org-agenda-custom-commands)
+         '(("a" "Agenda and tasks"
+            ((agenda "" ((org-agenda-span 'week)
+                          (org-deadline-warning-days 4)))
+             (alltodo "" ((org-agenda-overriding-header "Tasks")))))))))
+
 (map! (:prefix ("s-o" . "notes")
        :desc "Find note" "f" #'vulpea-find
        :desc "Insert note link" "i" #'vulpea-insert
@@ -14,7 +42,7 @@
        :desc "Capture area" "A" #'vulpea-para-capture-area
        :desc "Capture project" "P" #'vulpea-para-capture-project
        :desc "Capture" "c" #'org-capture
-       :desc "Daily agenda" "g" #'vulpea-para-agenda-main
+       :desc "Weekly PARA agenda" "g" #'vulpea-para-agenda-main
        :desc "Agenda dispatcher" "G" #'org-agenda
        :desc "Area agenda" "v" #'vulpea-para-agenda-area
        :desc "Archive project" "x" #'vulpea-para-archive-project
@@ -38,11 +66,6 @@
                                 "DONE(d!)" "CANCELLED(c@/!)"))
         org-todo-keyword-faces '(("PROGRESS" :foreground "sky blue" :weight bold))
         org-tag-alist '(("FOCUS" . ?f) ("WAITING" . ?w) ("HOLD" . ?h) ("REFILE" . ?r))
-        org-agenda-custom-commands
-        '(("a" "Agenda and tasks"
-           ((agenda "" ((org-agenda-span 'week)
-                         (org-deadline-warning-days 4)))
-            (alltodo "" ((org-agenda-overriding-header "Tasks"))))))
         org-agenda-files nil
         org-agenda-start-day "0d"
         org-default-notes-file (expand-file-name "inbox.org" org-directory)
@@ -103,7 +126,9 @@
 :END:
 %U
 ")))
-    (vulpea-para-setup-defaults))
+    (vulpea-para-setup-defaults)
+    ;; setup-defaults replaces all custom commands; restore our PARA views after it.
+    (stefan/org-configure-para-agenda-commands))
 
   (org-babel-do-load-languages
    'org-babel-load-languages

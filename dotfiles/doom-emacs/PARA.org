@@ -16,7 +16,7 @@ Reference notes can live independently and be linked from wherever useful.
 
 | Keys          | Action                                      |
 |---------------+---------------------------------------------|
-| s-i a / s-o G | Org agenda dispatcher; SPC opens stock PARA  |
+| s-i a / s-o G | Agenda dispatcher; a = Agenda and tasks, SPC = PARA |
 | s-i c / s-o c | Capture: i task, r read later, p project      |
 | s-o f / s-o n | Find a note; enter a new title to create one  |
 | s-o i         | Insert a note link                          |
@@ -26,7 +26,7 @@ Reference notes can live independently and be linked from wherever useful.
 | s-o r         | Find a resource                             |
 | s-o A         | Create an area                              |
 | s-o P         | Add a project directly to an area            |
-| s-o g         | Open the stock PARA agenda                  |
+| s-o g         | Weekly PARA agenda: week, TODO, and PROGRESS    |
 | s-o v         | Agenda for one area                         |
 | s-o x         | Archive a project inside its area           |
 | s-o d         | Check notes setup                           |
