@@ -493,22 +493,6 @@
         "type": "github"
       }
     },
-    "pi-memory": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1794036497,
-        "narHash": "sha256-kkVK08sX9d7m1uT1XvG8Y0kplwmaDXf+rqS1LMmDgNw=",
-        "owner": "jayzeng",
-        "repo": "pi-memory",
-        "rev": "842727466171c9e50209ed6fe53463a952e5a5f6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "jayzeng",
-        "repo": "pi-memory",
-        "type": "github"
-      }
-    },
     "pi-observational-memory": {
       "flake": false,
       "locked": {
@@ -587,7 +571,6 @@
         "pi": "pi",
         "pi-confluence": "pi-confluence",
         "pi-gitlab": "pi-gitlab",
-        "pi-memory": "pi-memory",
         "pi-observational-memory": "pi-observational-memory",
         "pi-provider-litellm": "pi-provider-litellm",
         "pi-schedule-prompt": "pi-schedule-prompt",

@@ -46,11 +46,6 @@
     pi.inputs.nixpkgs-x86_64-darwin.follows = "nixpkgs";
     pi.inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
-    pi-memory = {
-      url = "github:jayzeng/pi-memory";
-      flake = false;
-    };
-
     pi-observational-memory = {
       url = "github:elpapi42/pi-observational-memory";
       flake = false;

@@ -70,7 +70,6 @@ in
       "${xlsxExtension}/index.ts"
       "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-web-access}/index.ts"
       "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-schedule-prompt}/src/index.ts"
-      "${inputs.pi-memory}/index.ts"
       "${inputs.pi-observational-memory}/src/index.ts"
       "${inputs.pi-provider-litellm}/src/index.ts"
     ]
