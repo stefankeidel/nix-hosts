@@ -20,6 +20,7 @@
       kubelogin
       kubernetes-helm
       appcleaner
+      typst
       (writeShellScriptBin "do_bak" ''
         #!/usr/bin/env zsh
         set -e
