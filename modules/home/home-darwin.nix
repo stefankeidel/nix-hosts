@@ -26,6 +26,7 @@
     packages = (with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
       copilot-cli
       herdr
+      herdr-app
       codex
       rtk
       qmd
