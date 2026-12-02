@@ -32,6 +32,7 @@
       qmd
       skills
       gemini-cli
+      antigravity-cli
     ]) ++ (with pkgs; [
       (callPackage ../../support/doom-emacs-darwin-gui.nix {
         emacsWithDoom = config.programs.doom-emacs.finalEmacsPackage;
