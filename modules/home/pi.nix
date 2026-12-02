@@ -13,6 +13,11 @@ let
     cp ${./pi-extensions/xlsx.ts} $out/index.ts
     ln -s ${xlsxPackage}/lib/node_modules/pi-xlsx/node_modules $out/node_modules
   '';
+  hcSubagentExtension = pkgs.runCommand "pi-hc-subagent-extension" { } ''
+    mkdir -p $out
+    cp ${./pi-extensions/hc-subagent.ts} $out/hc-subagent.ts
+    cp ${./pi-extensions/hc-subagent-protocol.ts} $out/hc-subagent-protocol.ts
+  '';
 in
 {
   imports = [
@@ -64,7 +69,7 @@ in
 
     extensions = [
       ./pi-extensions/commands.ts
-      ./pi-extensions/hc-subagent.ts
+      "${hcSubagentExtension}/hc-subagent.ts"
       ./pi-extensions/extensions.ts
       ./pi-extensions/permission-gate.ts
       "${xlsxExtension}/index.ts"
