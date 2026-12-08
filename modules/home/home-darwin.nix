@@ -27,7 +27,7 @@
       copilot-cli
       herdr-core
       herdr-app
-      codex
+      #
       rtk
       qmd
       skills
