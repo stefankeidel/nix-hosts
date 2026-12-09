@@ -13,6 +13,8 @@ Call after `vulpea-para-setup-defaults', which replaces all custom commands."
                (list (car blocks)
                      '(agenda ""
                        ((org-agenda-span 'week)
+                        ;; Keep deadlines visible even if the agenda toggle was used.
+                        (org-agenda-include-deadlines t)
                         (org-agenda-skip-deadline-prewarning-if-scheduled t)
                         (org-agenda-sorting-strategy
                          '(habit-down time-up category-keep
@@ -27,6 +29,7 @@ Call after `vulpea-para-setup-defaults', which replaces all custom commands."
          (assoc-delete-all "a" org-agenda-custom-commands)
          '(("a" "Agenda and tasks"
             ((agenda "" ((org-agenda-span 'week)
+                          (org-agenda-include-deadlines t)
                           (org-deadline-warning-days 4)))
              (alltodo "" ((org-agenda-overriding-header "Tasks")))))))))
 
