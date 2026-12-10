@@ -12,9 +12,9 @@ export type QueryRule = {
  * Patterns are tested against the original SQL, including object names.
  */
 export const snowflakePolicy = {
-  maxRows: 500,
-  maxOutputCharacters: 100_000,
-  timeoutSeconds: 60,
+  maxRows: 10_000,
+  maxOutputCharacters: 1_000_000,
+  timeoutSeconds: 300,
 
   allowQueryPatterns: [] as RegExp[],
 
