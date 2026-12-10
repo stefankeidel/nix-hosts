@@ -27,6 +27,10 @@ in
   # Avoid auto-routing searches through the current model's OpenAI credentials.
   home.file.".pi/agent/web-search.json".text = builtins.toJSON {
     searchProvider = "exa";
+    fetch = {
+      answerProvider = "github_copilot";
+      answerModel = "gpt-6-luna";
+    };
   };
 
   programs.pi.coding-agent = {

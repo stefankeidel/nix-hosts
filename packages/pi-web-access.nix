@@ -14,6 +14,14 @@ pkgs.buildNpmPackage {
       for (const key of ["model", "provider", "category"]) {
         if (typeof params[key] === "string" && !params[key].trim()) delete params[key];
       }'
+
+    # Always use fetch.answerProvider/answerModel from web-search.json for answer mode.
+    # Model-generated per-call answerModel values can otherwise select a model that is not enabled.
+    substituteInPlace page-query.ts --replace-fail \
+      'const model = input.model
+		? resolveModel(ctx, input.model)
+		: resolveModel(ctx, undefined, loadConfiguredAnswerModel());' \
+      'const model = resolveModel(ctx, undefined, loadConfiguredAnswerModel());'
   '';
 
   # Pi loads TypeScript directly; omit the build toolchain and host-provided peers.
