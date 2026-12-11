@@ -40,6 +40,7 @@
     ./actualbudget.nix
     #./wanderer.nix
     ./litellm.nix
+    ./librechat.nix
   ];
 
   # secrets
