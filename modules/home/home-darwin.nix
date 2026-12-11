@@ -112,7 +112,6 @@
         ".agents/skills/stefan-notes/SKILL.md".source = ./agent-skills/stefan-notes/SKILL.md;
 
         # emacs config
-        ".config/herdr-pi-shell".text = "${config.home.profileDirectory}/bin/zsh\n";
         ".config/doom" = {
           source = ../../dotfiles/doom-emacs;
           recursive = true;
