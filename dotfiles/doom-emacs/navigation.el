@@ -77,182 +77,23 @@ another frame. When COMMAND is given, send it to a new buffer."
 
 (stefan--def-projectile-ghostel-commands "ghostel" "term")
 (stefan--def-projectile-ghostel-commands "copilot" "copilot" "copilot")
-(require 'seq)
+(stefan--def-projectile-ghostel-commands "pi" "pi" "pi")
 
-(defvar-local stefan--hc-address nil
-  "Herdr Core terminal address attached to this buffer.")
-
-(defun stefan--hc-json (&rest args)
-  "Run hc with ARGS and parse its JSON output."
-  (require 'json)
-  (let ((default-directory (expand-file-name "~/")))
-    (with-temp-buffer
-      (let ((exit-code (apply #'call-process "hc" nil t nil args)))
-        (unless (equal exit-code 0)
-          (user-error "hc %s failed: %s" (car args) (string-trim (buffer-string)))))
-      (goto-char (point-min))
-      (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil))))
-
-(defun stefan--hc-terminals ()
-  "Return the live terminals reported by Herdr Core."
-  (alist-get 'terminals (stefan--hc-json "ls" "--json")))
-
-(defun stefan--hc-attach (address &optional where)
-  "Attach to ADDRESS, reusing its buffer and displaying it at WHERE."
+(defun stefan-personal-assistant ()
+  "Open or return to the personal assistant Pi session in the Org directory."
+  (interactive)
   (require 'ghostel)
-  (when (string-match-p "/" address)
-    (user-error "Remote Herdr terminals do not have a local project directory: %s" address))
-  (let* ((terminal (stefan--hc-json "get" "--json" address))
-         (cwd (or (alist-get 'cwd (alist-get 'foreground terminal))
-                  (alist-get 'cwd terminal)))
-         (name (or (alist-get 'name terminal) (alist-get 'agent terminal) "terminal"))
-         (existing (seq-find (lambda (buffer)
-                               (equal (buffer-local-value 'stefan--hc-address buffer)
-                                      address))
-                             (buffer-list))))
-    (unless (and cwd (file-directory-p cwd))
-      (user-error "Herdr terminal %s has no accessible local directory: %s" address cwd))
-    (let ((default-directory (file-name-as-directory cwd)))
-      (if existing
-          (progn
-            (with-current-buffer existing
-              (setq-local default-directory (file-name-as-directory cwd)))
-            (pcase where
-              ('window (switch-to-buffer-other-window existing))
-              ('frame (switch-to-buffer-other-frame existing))
-              (_ (switch-to-buffer existing))))
-        (let* ((ghostel-buffer-name (format "**hc %s [%s]**" name address))
-               (display-buffer-overriding-action
-                (pcase where
-                  ('window '(display-buffer-pop-up-window))
-                  ('frame '(display-buffer-pop-up-frame))
-                  (_ display-buffer-overriding-action))))
-          (with-current-buffer (ghostel)
-            (setq-local stefan--hc-address address
-                        default-directory (file-name-as-directory cwd))
-            (ghostel-send-string (concat "hc attach " (shell-quote-argument address)))
-            (ghostel-send-string "\r")))))))
-
-(define-error 'stefan-herdr-no-window "No Herdr window is running")
-
-(defun stefan--herdr-app-json (&rest args)
-  "Run herdr-app with ARGS and parse its JSON output."
-  (require 'json)
-  (let ((default-directory (expand-file-name "~/")))
-    (with-temp-buffer
-      (let ((exit-code (apply #'call-process "herdr-app" nil t nil args)))
-        (unless (equal exit-code 0)
-          (when (and (equal exit-code 2)
-                     (string-prefix-p "herdr-app: no Herdr window at " (buffer-string)))
-            (signal 'stefan-herdr-no-window nil))
-          (error "herdr-app %s failed: %s" (car args) (string-trim (buffer-string)))))
-      (goto-char (point-min))
-      (json-parse-buffer :object-type 'alist :array-type 'list :null-object nil))))
-
-(defun stefan--herdr-show-terminal (address directory space-name)
-  "Place ADDRESS in the Herdr space SPACE-NAME for DIRECTORY."
-  (let* ((spaces (alist-get 'spaces (stefan--herdr-app-json "ls")))
-         (space (seq-find
-                 (lambda (item)
-                   (let ((folder (alist-get 'folder item)))
-                     (and (equal (alist-get 'name item) space-name)
-                          (null (alist-get 'machine item))
-                          folder
-                          (equal (file-name-as-directory (expand-file-name folder))
-                                 (file-name-as-directory (expand-file-name directory))))))
-                 spaces))
-         (space-id (or (alist-get 'id space)
-                       (alist-get 'space
-                                  (stefan--herdr-app-json "do" "space.new"
-                                                          "--name" space-name
-                                                          "--folder" directory
-                                                          "--focus" "false")))))
-    (unless space-id
-      (error "Herdr did not return a space ID"))
-    (stefan--hc-json "label" address (concat "herdr.space=" space-id))))
-
-(defun stefan--hc-open-pi (directory name args space-name &optional where)
-  "Open or reuse the named Pi terminal in DIRECTORY and show it in SPACE-NAME."
-  (unless (file-directory-p directory)
-    (user-error "Directory does not exist: %s" directory))
-  (let* ((shell-file (expand-file-name "~/.config/herdr-pi-shell"))
-         (terminal (seq-find (lambda (item) (equal (alist-get 'name item) name))
-                             (stefan--hc-terminals)))
-         (address (alist-get 'address terminal)))
-    (unless address
-      (unless (file-readable-p shell-file)
-        (user-error "Missing %s; activate the Home Manager configuration" shell-file))
-      (let ((shell (string-trim (with-temp-buffer
-                                  (insert-file-contents shell-file)
-                                  (buffer-string)))))
-        (unless (file-executable-p shell)
-          (user-error "Herdr Pi shell is not executable: %s" shell))
-        (setq address
-              (alist-get 'address
-                         (apply #'stefan--hc-json "run" "--json" "--bg" "--no-parent"
-                                "--name" name "--cwd" directory "--"
-                                shell "-lic" "exec \"$@\"" "herdr-pi" "pi" args)))))
-    (unless address
-      (user-error "Herdr Core did not return a terminal address"))
-    (condition-case err
-        (stefan--herdr-show-terminal address directory space-name)
-      (stefan-herdr-no-window nil)
-      (error (display-warning 'herdr (format "Could not show terminal in Herdr: %s"
-                                             (error-message-string err)))))
-    (stefan--hc-attach address where)))
-
-(defun stefan--projectile-run-pi (&optional where)
-  "Open or reuse the current project's Herdr Pi terminal at WHERE."
-  (let* ((root (file-name-as-directory (file-truename (projectile-project-root))))
-         (project-name (file-name-nondirectory (directory-file-name root)))
-         (parent (file-name-nondirectory
-                  (directory-file-name (file-name-directory (directory-file-name root)))))
-         (project (downcase project-name))
-         (slug (replace-regexp-in-string "[^a-z0-9_-]" "-" project))
-         (name (format "pi-%s-%s" (substring slug 0 (min 16 (length slug)))
-                       (substring (secure-hash 'sha256 root) 0 8))))
-    (stefan--hc-open-pi root name nil (format "%s/%s" parent project-name) where)))
-
-(defun stefan-projectile-run-pi ()
-  "Open or reuse the current project's Herdr Pi terminal."
-  (interactive)
-  (stefan--projectile-run-pi))
-
-(defun stefan-projectile-run-pi-other-window ()
-  "Open the current project's Herdr Pi terminal in another window."
-  (interactive)
-  (stefan--projectile-run-pi 'window))
-
-(defun stefan-projectile-run-pi-other-frame ()
-  "Open the current project's Herdr Pi terminal in another frame."
-  (interactive)
-  (stefan--projectile-run-pi 'frame))
-
-(defun stefan-orchestrator ()
-  "Open or reuse the orchestrator Pi session in the Org directory."
-  (interactive)
-  (stefan--hc-open-pi (expand-file-name "~/Proton/orgmode/") "orchestrator"
-                      '("--model" "litellm/github_copilot/gpt-6-luna" "--name" "orchestrator")
-                      "orchestrator"))
-
-(defun stefan-hc-switch-terminal ()
-  "Select a live Herdr Core terminal and attach to it in Ghostel."
-  (interactive)
-  (let ((candidates
-         (mapcar (lambda (terminal)
-                   (cons (format "%s  %s  [%s]  %s  %s"
-                                 (alist-get 'address terminal)
-                                 (or (alist-get 'name terminal) "-")
-                                 (or (alist-get 'status terminal)
-                                     (alist-get 'state terminal) "unknown")
-                                 (or (alist-get 'agent terminal) "-")
-                                 (or (alist-get 'cwd terminal) "-"))
-                         (alist-get 'address terminal)))
-                 (stefan--hc-terminals))))
-    (unless candidates
-      (user-error "No live Herdr Core terminals"))
-    (stefan--hc-attach
-     (cdr (assoc (completing-read "Herdr terminal: " candidates nil t) candidates)))))
+  (let* ((buffer-name "**personal assistant**")
+         (existing (get-buffer buffer-name)))
+    (if existing
+        (switch-to-buffer existing)
+      (let ((default-directory (expand-file-name "~/Proton/orgmode/"))
+            (ghostel-buffer-name buffer-name))
+        (unless (file-directory-p default-directory)
+          (user-error "Org directory does not exist: %s" default-directory))
+        (with-current-buffer (ghostel)
+          (ghostel-send-string "pi --model chatgpt/gpt-6.2-sol --name 'personal assistant'")
+          (ghostel-send-string "\r"))))))
 
 (defun stefan/open-current-gitlab-project ()
   "Open the current Projectile project in the GitLab browser."
@@ -312,9 +153,9 @@ another frame. When COMMAND is given, send it to a new buffer."
       "s-m l" #'magit-log-buffer-file
       "s-m b" #'magit-blame
       "s-w"   #'next-multiframe-window
-      "s-r"   #'stefan-hc-switch-terminal
+      "s-r"   #'+vertico/switch-workspace-buffer
       "s-e"   #'consult-buffer
-      "s-x"   #'stefan-orchestrator
+      "s-x"   #'stefan-personal-assistant
       "s-i e" #'+workspace/switch-to
       "C-c r" #'consult-ripgrep
       "C-s"   #'consult-line
