@@ -439,11 +439,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796953206,
-        "narHash": "sha256-U0YWaFMn5vv7oSH4QbF9NeaSxrDTKeugpHCC8eUmINQ=",
+        "lastModified": 1797039467,
+        "narHash": "sha256-tT70UqAI/n0CQ438h4Lp4xUZXF3Xl0Mix3KBIbI3ULU=",
         "owner": "lukasl-dev",
         "repo": "pi.nix",
-        "rev": "3d66c09896d4ac656592b6cac065be08116d05d6",
+        "rev": "a729be373bb232815329f1fc3f169db7ae9c9154",
         "type": "github"
       },
       "original": {
