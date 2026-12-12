@@ -33,9 +33,6 @@ in
   "immich-oidc-client-secret-digest.age".publicKeys = users ++ systems;
   "authelia-litellm-oidc-client-digest.age".publicKeys = users ++ systems;
   "litellm-oidc-client.env.age".publicKeys = users ++ systems;
-  "librechat.env.age".publicKeys = users ++ systems;
-  "librechat-meilisearch-key.age".publicKeys = users ++ systems;
-  "authelia-librechat-oidc-client-digest.age".publicKeys = users ++ systems;
   "lldap-admin-password.age".publicKeys = users ++ systems;
   "lldap-jwt-secret.age".publicKeys = users ++ systems;
   "gitlab-token.age".publicKeys = users ++ systems;
